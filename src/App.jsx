@@ -1,505 +1,552 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { 
-  Calendar, 
-  User, 
-  Sun, 
-  Moon, 
-  Star, 
-  Printer, 
-  AlertCircle, 
-  CheckCircle2, 
-  Zap,
-  Info,
-  Gem,
-  Sparkles,
-  FileText,
-  Briefcase,
-  Heart,
-  Coins,
-  Activity,
-  Compass,
-  TrendingUp,
-  TrendingDown,
-  RefreshCw
+  Printer, Sparkles, Calculator, Calendar, 
+  Activity, Heart, Briefcase, Coins, 
+  Moon, RefreshCw, Clock
 } from 'lucide-react';
 
-/**
- * VEDIC NUMEROLOGY CONSTANTS & DATA
- */
-const CHALDEAN_TABLE = {
-  a: 1, i: 1, j: 1, q: 1, y: 1,
-  b: 2, k: 2, r: 2,
-  c: 3, g: 3, l: 3, s: 3,
-  d: 4, m: 4, t: 4,
-  e: 5, h: 5, n: 5, x: 5,
-  u: 6, v: 6, w: 6,
-  o: 7, z: 7,
-  f: 8, p: 8
+// --- VEDIC NUMEROLOGY LOGIC ---
+
+// 1. Vedic Grid Positions (Standard Surya Yantra Layout)
+// 3 1 9
+// 6 7 5
+// 2 8 4
+const vedicGridMap = [
+  { num: 3, pos: 'top-left', planet: 'Jupiter' },
+  { num: 1, pos: 'top-center', planet: 'Sun' },
+  { num: 9, pos: 'top-right', planet: 'Mars' },
+  { num: 6, pos: 'mid-left', planet: 'Venus' },
+  { num: 7, pos: 'mid-center', planet: 'Ketu' },
+  { num: 5, pos: 'mid-right', planet: 'Mercury' },
+  { num: 2, pos: 'bot-left', planet: 'Moon' },
+  { num: 8, pos: 'bot-center', planet: 'Saturn' },
+  { num: 4, pos: 'bot-right', planet: 'Rahu' }
+];
+
+// 2. Planet Info
+const planets = {
+  1: { name: 'Sun', quality: 'Leadership, Ego, Soul' },
+  2: { name: 'Moon', quality: 'Emotions, Mind, Intuition' },
+  3: { name: 'Jupiter', quality: 'Wisdom, Growth, Spirituality' },
+  4: { name: 'Rahu', quality: 'Discipline, Hard Work, Sudden Events' },
+  5: { name: 'Mercury', quality: 'Intelligence, Business, Balance' },
+  6: { name: 'Venus', quality: 'Luxury, Love, Family' },
+  7: { name: 'Ketu', quality: 'Research, Spirituality, Isolation' },
+  8: { name: 'Saturn', quality: 'Karma, Struggle, Justice' },
+  9: { name: 'Mars', quality: 'Energy, Action, Courage' }
 };
 
-const PLANETS = {
-  1: { name: "Sun (Surya)", attribute: "Leadership, Ego, Authority, Soul", stone: "Ruby", deity: "Lord Rama", color: "Gold/Saffron" },
-  2: { name: "Moon (Chandra)", attribute: "Emotions, Intuition, Peace, Mind", stone: "Pearl", deity: "Lord Krishna", color: "White/Silver" },
-  3: { name: "Jupiter (Guru)", attribute: "Wisdom, Wealth, Expansion, Guru", stone: "Yellow Sapphire", deity: "Lord Vishnu", color: "Yellow/Gold" },
-  4: { name: "Rahu (Dragon's Head)", attribute: "Ambition, Innovation, Maya, Success", stone: "Hessonite", deity: "Goddess Durga", color: "Smoke Grey" },
-  5: { name: "Mercury (Budh)", attribute: "Speech, Business, Intellect, Logic", stone: "Emerald", deity: "Lord Ganesha", color: "Green" },
-  6: { name: "Venus (Shukra)", attribute: "Love, Luxury, Arts, Beauty", stone: "Diamond/Zircon", deity: "Goddess Lakshmi", color: "Pink/White" },
-  7: { name: "Ketu (Dragon's Tail)", attribute: "Spirituality, Moksha, Research", stone: "Cat's Eye", deity: "Lord Ganesha", color: "Light Blue" },
-  8: { name: "Saturn (Shani)", attribute: "Karma, Discipline, Longevity, Justice", stone: "Blue Sapphire", deity: "Lord Shiva", color: "Black/Dark Blue" },
-  9: { name: "Mars (Mangal)", attribute: "Power, Energy, Courage, Action", stone: "Red Coral", deity: "Lord Hanuman", color: "Deep Red" }
-};
-
-const DETAILED_YEAR_DATA = {
+// 3. Detailed Yearly Predictions Data
+const yearlyPredictions = {
   1: {
-    theme: "Year of New Beginnings (Sun)",
-    career: "High potential for promotions or starting a new business. Take the lead.",
-    money: "Financial growth through individual effort. Good for investments.",
-    relationship: "Focus on self might cause friction; balance ego with empathy.",
-    health: "High vitality, but watch for headaches or heat-related issues.",
-    spiritual: "Focus on Solar plexus meditation and Sun salutations.",
-    remedies: [
-      "Offer water to the Sun at sunrise.",
-      "Donate Saffron or Red cloth on Sundays.",
-      "Chant 'Om Hram Hreem Hroum Sah Suryaya Namah' 108 times.",
-      "Wear a Ruby or Saffron colored thread on the right wrist."
-    ]
+    theme: "Authority, New Beginnings & Leadership",
+    career: "This year marks the start of a new 9-year cycle. It is a year of high ambition and initiative. You will feel a surge of confidence to lead projects. It is an excellent time to approach superiors for promotions, start a new business venture, or change jobs. Government-related work or contracts will see success. Avoid arrogance at the workplace.",
+    money: "Financial prospects are bright, but they depend entirely on your direct efforts. Investments made in your own skills or personal brand will pay off. Speculation may yield moderate results, but steady growth is assured through leadership roles. Good year to invest in gold or government bonds.",
+    relationship: "You may feel more independent and self-focused. While this is good for personal growth, it can create distance in relationships if you are too dominating. Ensure you listen to your partner's needs. Your father or father-figures will play a key role in your life this year.",
+    health: "Vitality is generally high, allowing you to recover quickly from ailments. However, stress can affect the heart and eyes. Watch out for blood pressure fluctuations or headaches. Regular cardio and sun exposure are highly recommended.",
+    spiritual: "The Sun represents the Soul (Atma). This year favors connecting with your true self and purpose. It is less about ritual and more about understanding your 'I am' presence. Chant the Gayatri Mantra or practice Surya Namaskar.",
+    remedy: "Offer water to the Sun (Surya) daily at sunrise. Donate wheat, jaggery, or copper on Sundays. Respect your father and elders."
   },
   2: {
-    theme: "Year of Cooperation (Moon)",
-    career: "Best for collaborative projects. Avoid aggressive moves; use diplomacy.",
-    money: "Stable income but expenses on home/family might increase.",
-    relationship: "Deep emotional bonding. Great for marriage or reconciliations.",
-    health: "Watch for digestive issues, cough, or emotional stress/insomnia.",
-    spiritual: "Moonlight meditation and cultivating peace through breathing.",
-    remedies: [
-      "Fast on Mondays or consume only milk/water.",
-      "Donate white flowers or rice to the needy.",
-      "Respect and serve your mother or elderly women.",
-      "Chant 'Om Shram Shreem Shroum Sah Chandraya Namah'."
-    ]
+    theme: "Cooperation, Diplomacy & Emotional Depth",
+    career: "After the high energy of Year 1, this year calls for patience. Success comes through partnerships, networking, and diplomacy rather than aggression. It is a good year for those in counseling, healing, HR, or creative arts. Do not rush decisions; let things unfold naturally.",
+    money: "Finances may fluctuate like the tides. Avoid emotional spending or lending money to friends, as it may not return. It is a better year for accumulating liquid cash rather than locking it in long-term heavy assets. Joint ventures can be profitable.",
+    relationship: "This is a highly sensitive and emotional year. If single, you may find a romantic connection. If married, you need to nurture your bond with care. Beware of mood swings and over-sensitivity. Your relationship with your mother will be significant.",
+    health: "You may be prone to colds, coughs, and water-borne diseases. The digestive system and mind are sensitive areas. Mental stress or anxiety may be higher than usual. Stay hydrated and avoid cold foods at night.",
+    spiritual: "Intuition is at its peak. You will have vivid dreams or hunches that come true. Practice Moon meditation or Tratak (candle gazing) to calm the mind. Worship Lord Shiva for mental peace.",
+    remedy: "Drink water from a silver glass. Offer milk to a Shivling on Mondays. Respect your mother and take her blessings."
   },
   3: {
-    theme: "Year of Knowledge (Jupiter)",
-    career: "Excellent for teaching, consulting, or higher studies. Expansion is likely.",
-    money: "Wealth increases. Possible gains from elders or investments.",
-    relationship: "Socially active year. Guidance from a partner will be helpful.",
-    health: "Watch out for liver issues or weight gain. Stick to a clean diet.",
-    spiritual: "Visit a Guru or temple. Study sacred texts.",
-    remedies: [
-      "Wear yellow on Thursdays.",
-      "Feed soaked Chana Dal to a cow on Thursdays.",
-      "Apply a Tilak of Turmeric/Sandalwood on the forehead.",
-      "Chant 'Om Gram Greem Groum Sah Gurave Namah'."
-    ]
+    theme: "Wisdom, Expansion, Knowledge & Growth",
+    career: "This is one of the most fortunate years for career expansion. It is excellent for learning new skills, teaching, writing, or consulting. Promotions are highly likely. Your advice will be sought after. Focus on long-term goals and strategic planning.",
+    money: "Wealth increases significantly. Multiple sources of income may open up. It is a fantastic time to invest in education, gold, or property. Past investments will start showing good returns. Avoid greed, but enjoy the abundance.",
+    relationship: "Harmony prevails in family life. It is a very auspicious year for marriage or conceiving a child. Social circles will expand, and you will meet influential people who can help you. Be generous with your time and love.",
+    health: "Generally a healthy year, but the tendency to overindulge is high. Watch out for weight gain, liver issues, or rising sugar levels. Maintain a balanced diet and avoid excessive sweets or fatty foods.",
+    spiritual: "You will feel a strong pull towards religious activities, gurus, or higher learning. Pilgrimages or visiting temples will bring immense peace. Reading scripture or philosophy will be very rewarding.",
+    remedy: "Apply saffron (kesar) tilak on your forehead daily. Donate yellow lentils (chana dal) or bananas on Thursdays. Respect teachers and mentors."
   },
   4: {
-    theme: "Year of Structure (Rahu)",
-    career: "Success in technical fields. Hard work is mandatory; avoid shortcuts.",
-    money: "Sudden gains or sudden losses. Avoid gambling or risky stocks.",
-    relationship: "Misunderstandings likely. Clear communication is essential.",
-    health: "Mental stress and mysterious minor ailments. Prioritize sleep.",
-    spiritual: "Focus on grounding and shadow work.",
-    remedies: [
-      "Feed birds or street dogs daily.",
-      "Donate black blankets to the poor.",
-      "Keep a piece of silver in your pocket.",
-      "Chant 'Om Bhram Bhreem Bhroum Sah Rahave Namah'."
-    ]
+    theme: "Discipline, Hard Work & Sudden Events",
+    career: "This is a year of consolidation. You must work hard and stay disciplined. Shortcuts will not work. You may face sudden changes in job or unexpected hurdles, but facing them builds a solid foundation for the future. Avoid office politics and stay under the radar.",
+    money: "Unexpected expenses may arise, so keep a contingency fund. Avoid gambling, lottery, or highly speculative stocks, as Rahu can create illusions of easy money that lead to loss. Stick to safe, traditional investments.",
+    relationship: "Misunderstandings are likely. You may feel detached or critical of others, leading to friction. Be clear in your communication. It is not the best year for new relationships, as things may not be what they seem.",
+    health: "Undiagnosed issues or gastric problems may bother you. Mental anxiety and overthinking can lead to insomnia. Focus on grounding exercises like walking on grass or heavy weight training.",
+    spiritual: "Rahu gives deep research ability and unconventional spirituality. Occult studies, astrology, or tantra may appeal to you. It is a time to break illusions and see the reality of life.",
+    remedy: "Feed street dogs or birds daily. Avoid wearing blue or black clothes for important events. Worship Lord Ganesha to remove obstacles."
   },
   5: {
-    theme: "Year of Change (Mercury)",
-    career: "Dynamic year. Great for sales, marketing, and networking.",
-    money: "Money flows through communication and intelligence.",
-    relationship: "New friendships and travel with partners. Fun-filled year.",
-    health: "Nervous system sensitivity. Practice yoga for mental calm.",
-    spiritual: "Mantra chanting and intellectual spiritual studies.",
-    remedies: [
-      "Feed green grass to cows on Wednesdays.",
-      "Gift green items to sisters or aunts.",
-      "Keep a green handkerchief with you.",
-      "Chant 'Om Bram Breem Broum Sah Budhaya Namah'."
-    ]
+    theme: "Balance, Business, Communication & Change",
+    career: "A fast-paced year excellent for business, trade, marketing, and media. If you've been stuck, things will suddenly move forward. Networking brings massive success. Travel for work is highly favored. Be adaptable to change.",
+    money: "Money flows quickly—both in and out. It is a good year for trading and short-term gains. Calculated risks will pay off. Invest in communication tools or technology to boost your income.",
+    relationship: "A fun, social, and flirtatious year. You will meet many new people. However, you might struggle with commitment or feel restless. Enjoy the social vibe but try to maintain depth in your core relationships.",
+    health: "The nervous system is sensitive. You may experience skin allergies, speech issues, or sleep disturbances due to an overactive mind. Limit screen time and practice breathing exercises (Pranayam).",
+    spiritual: "Balance is the key. Intellectual spirituality appeals more than ritual. You may find God in nature or through logical understanding. Keep your environment clutter-free to allow energy to flow.",
+    remedy: "Feed green grass or spinach to cows on Wednesdays. Keep a green plant (like bamboo) in your workspace. Use green pen for signing documents."
   },
   6: {
-    theme: "Year of Harmony (Venus)",
-    career: "Success in luxury, media, and arts. Focus on aesthetics.",
-    money: "Expenses on luxury and comfort. Good for real estate.",
-    relationship: "The best year for love and domestic happiness.",
-    health: "Watch for throat, kidney, or skin-related issues.",
-    spiritual: "Devotion (Bhakti Yoga) and honoring the Feminine Divine.",
-    remedies: [
-      "Use sandalwood perfume or fragrances.",
-      "Donate silk clothes or white sweets on Fridays.",
-      "Feed white cows or birds.",
-      "Chant 'Om Dram Dreem Droum Sah Shukraya Namah'."
-    ]
+    theme: "Luxury, Family, Responsibility & Success",
+    career: "A year of recognition and rewards. Great for those in creative fields, fashion, luxury goods, or hospitality. Your aesthetic sense is heightened. You may spend money on upgrading your office or appearance, which attracts success.",
+    money: "Income increases, but so does spending on luxury, home renovation, or vehicles. It is a fortunate year for buying a house or a new car. Financial comfort is generally assured.",
+    relationship: "The best year for love, romance, and marriage. Existing relationships deepen, and domestic happiness is a priority. If there were family disputes, they are likely to be resolved now.",
+    health: "Issues related to the reproductive system, kidneys, or hormonal imbalance may arise. The tendency to eat rich food can cause lifestyle diseases. Enjoy life, but in moderation.",
+    spiritual: "You will see the divine in beauty and art. Bhakti yoga (devotion) is favored. Taking care of your family is your highest spiritual duty this year. Developing a gratitude practice transforms your life.",
+    remedy: "Use perfumes or fragrances daily. Wear clean, ironed clothes. Respect your spouse. Donate white sweets or rice on Fridays."
   },
   7: {
-    theme: "Year of Reflection (Ketu)",
-    career: "Research and planning succeed. Not a year for outward expansion.",
-    money: "Material growth is slow. Focus on saving rather than investing.",
-    relationship: "Seeking space. Partners might feel neglected. Be honest.",
-    health: "Spiritual healing works best. Watch for foot injuries.",
-    spiritual: "Deep meditation and detachment (Vairagya).",
-    remedies: [
-      "Feed multi-colored dogs or stray animals.",
-      "Donate sesame seeds or black/white items.",
-      "Flag hoisting at a temple.",
-      "Chant 'Om Sram Sreem Sroum Sah Ketave Namah'."
-    ]
+    theme: "Introspection, Research & Spirituality",
+    career: "A year for research, analysis, and planning rather than aggressive expansion. You may feel isolated or misunderstood at work. It is an excellent time for students, researchers, and healers. Success comes from specialized knowledge.",
+    money: "Money may get blocked or delayed. You might spend on travel, spiritual retreats, or occult courses. It is not a year for material greed; focus on saving. Avoid lending money as it won't come back easily.",
+    relationship: "You may feel detached from family life, preferring solitude. Your partner might feel you are distant. It is important to communicate your need for space without pushing loved ones away.",
+    health: "Mental fatigue, joint pains, or difficult-to-diagnose ailments are possible. Ketu rules the lower body, so watch your legs and feet. Meditation is the best cure for the physical and mental restlessness.",
+    spiritual: "The best year for spiritual awakening (Moksha). Deep meditation, yoga, and reading metaphysical texts will be highly successful. You can detach from bad habits easily this year.",
+    remedy: "Feed multi-colored (black and white) dogs. Meditate daily for at least 15 minutes. Donate blankets or warm clothes to the homeless."
   },
   8: {
-    theme: "Year of Harvest (Saturn)",
-    career: "Major responsibilities. Rewards for past 7 years of work.",
-    money: "Slow but permanent financial gains. Property matters settle.",
-    relationship: "Serious commitments. Loyalty will be tested.",
-    health: "Joint pains or fatigue. Regular exercise is crucial.",
-    spiritual: "Karma Yoga—selfless service to the elderly and weak.",
-    remedies: [
-      "Light a mustard oil lamp under a Peepal tree on Saturdays.",
-      "Donate iron items or black umbrellas.",
-      "Help laborers or the physically challenged.",
-      "Chant 'Om Pram Preem Proum Sah Shanaye Namah'."
-    ]
+    theme: "Karma, Hard Work, Justice & Results",
+    career: "A slow-moving year where success comes only through hard work. Saturn demands discipline. You will reap what you have sown in the past 7 years. Legal issues may arise, but justice will prevail. It is a year for heavy industries, real estate, and construction.",
+    money: "Restricted cash flow is possible. Investments grow very slowly. Avoid debt or risky financial moves. Real estate investments are favorable if holding for the long term. Frugality is rewarded.",
+    relationship: "Relationships may feel cold or practical. Duty overrides emotion. It is a time to support your partner through tough times rather than expecting romance. Older people or mentors will give good advice.",
+    health: "Chronic issues may flare up. Bones, teeth, joints (arthritis), and legs need special care. Fatigue and lethargy are common enemies—stay active to combat Saturn's heavy energy.",
+    spiritual: "Understanding the law of Karma is the theme. Service to humanity, helping the poor, or labor class is the best prayer. Saturn rewards patience and humility.",
+    remedy: "Help the poor, disabled, or labor class. Light a mustard oil lamp under a Peepal tree on Saturdays. Avoid non-veg and alcohol."
   },
   9: {
-    theme: "Year of Completion (Mars)",
-    career: "Wrap up old projects. Avoid starting major new ventures.",
-    money: "Clear old debts. Not a good time for lending money.",
-    relationship: "Intense emotions. End toxic cycles. Forgive others.",
-    health: "Risk of burns, cuts, or high blood pressure. Stay calm.",
-    spiritual: "Energy work and chanting protective hymns.",
-    remedies: [
-      "Visit Hanuman temple and offer Vermilion (Sindoor).",
-      "Donate red lentils (Masoor Dal) on Tuesdays.",
-      "Practice blood donation if health permits.",
-      "Chant 'Om Kram Kreem Kroum Sah Bhaumaya Namah'."
-    ]
+    theme: "Completion, Energy & Humanitarianism",
+    career: "A high-energy year marking the end of a cycle. Good for sports, military, police, or aggressive sales targets. Clear out old pending tasks to prepare for the new cycle next year. Avoid arguments with superiors.",
+    money: "Expenses on property, machinery, or land are likely. You may spend on helping others. It is a good time to sell off old assets. Money comes through courage and quick decisions.",
+    relationship: "Arguments, aggression, or impatience may spoil bonds. You need to channel your high energy into physical activities rather than fighting with your partner. Protect your brother or male friends.",
+    health: "You are prone to accidents, cuts, burns, or fevers due to excess heat (Pitta). Drive carefully and handle fire/electricity with caution. blood-related issues or surgery is possible if planetary periods are bad.",
+    spiritual: "Discipline in spiritual practice is key. Yoga, martial arts, or active service to society helps channel the Mars energy. Forgiveness is the lesson of the number 9.",
+    remedy: "Donate red lentils (masoor dal) or blood (if healthy) on Tuesdays. Worship Lord Hanuman. Practice patience and anger management."
   }
 };
 
-const reduceToSingleDigit = (num) => {
-  if (num === 0) return 0;
-  let s = Math.abs(num);
-  while (s > 9) {
-    s = String(s).split('').reduce((acc, curr) => acc + parseInt(curr), 0);
+// 4. Monthly Forecast Logic
+const monthDescriptions = {
+  1: "New beginnings, high energy, ego battles. Take charge.",
+  2: "Cooperation, emotional sensitivity, waiting period.",
+  3: "Joy, creative expression, social events, success.",
+  4: "Hard work, discipline, unexpected hurdles/delays.",
+  5: "Change, travel, freedom, networking, business.",
+  6: "Family responsibility, love, home improvements.",
+  7: "Rest, introspection, spiritual growth, low energy.",
+  8: "Money management, karma, career focus, struggle.",
+  9: "Completion, endings, humanitarian acts, anger."
+};
+
+// Helper: Reduce number to single digit 1-9
+const reduceNumber = (num) => {
+  let n = parseInt(num);
+  if (isNaN(n)) return 0;
+  while (n > 9) {
+    n = n.toString().split('').reduce((acc, curr) => acc + parseInt(curr), 0);
   }
-  return s;
+  return n;
 };
 
-const calculateNameNumber = (name) => {
-  const cleanName = name.toLowerCase().replace(/[^a-z]/g, '');
-  const sum = cleanName.split('').reduce((acc, char) => acc + (CHALDEAN_TABLE[char] || 0), 0);
-  return reduceToSingleDigit(sum);
-};
+// Helper: Calculate Vedic Chart Numbers (UPDATED for Count)
+const calculateVedicDetails = (dob) => {
+  // Parse string directly to avoid timezone issues
+  const parts = dob.split('-');
+  const year = parseInt(parts[0]);
+  const month = parseInt(parts[1]);
+  const day = parseInt(parts[2]);
 
-const calculatePersonalYear = (dob, targetYear) => {
-  const [y, m, d] = dob.split('-').map(Number);
-  return reduceToSingleDigit(reduceToSingleDigit(d) + reduceToSingleDigit(m) + reduceToSingleDigit(targetYear));
-};
+  // Driver (Mulank) - Sum of Day
+  const driver = reduceNumber(day);
+  
+  // Conductor (Bhagyank) - Sum of Full Date
+  const fullSumStr = parts.join(''); // YYYYMMDD
+  const conductor = reduceNumber(fullSumStr.split('').reduce((acc, c) => acc + parseInt(c), 0));
 
-const getMonthlyBreakdown = (personalYear) => {
-  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  return months.map((name, index) => {
-    const monthNum = index + 1;
-    const personalMonth = reduceToSingleDigit(personalYear + monthNum);
-    let status = "Neutral";
-    if ([1, 3, 5, 6].includes(personalMonth)) status = "Great";
-    if ([4, 8, 9].includes(personalMonth)) status = "Caution";
-    return { name, number: personalMonth, status };
+  // Initialize Counts
+  const counts = {};
+  for(let i=1; i<=9; i++) counts[i] = 0;
+
+  // 1. Count Digits from Date of Birth
+  fullSumStr.split('').forEach(char => {
+    const n = parseInt(char);
+    if(n > 0) counts[n] = (counts[n] || 0) + 1;
   });
+
+  // 2. Count Driver & Conductor (Standard Vedic Practice)
+  if(driver > 0) counts[driver] = (counts[driver] || 0) + 1;
+  if(conductor > 0) counts[conductor] = (counts[conductor] || 0) + 1;
+
+  return { driver, conductor, day, month, year, counts };
 };
 
-export default function App() {
-  const [formData, setFormData] = useState({ name: '', dob: '' });
+// Helper: Calculate Personal Year
+const getPersonalYear = (day, month, currentYear) => {
+  const sum = day + month + currentYear;
+  return reduceNumber(sum);
+};
+
+// Helper: Get Monthly Vibe
+const getMonthlyForecast = (py) => {
+  const months = [];
+  const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  
+  for (let i = 1; i <= 12; i++) {
+    const personalMonth = reduceNumber(py + i);
+    let type = "Neutral";
+    if ([1, 3, 5, 6].includes(personalMonth)) type = "Great / Growth";
+    if ([4, 8].includes(personalMonth)) type = "Caution / Struggle";
+    if (personalMonth === 7) type = "Low Energy / Spiritual";
+    
+    months.push({ 
+      name: monthNames[i-1], 
+      num: personalMonth, 
+      desc: monthDescriptions[personalMonth],
+      type 
+    });
+  }
+  return months;
+};
+
+// --- MAIN COMPONENT ---
+
+export default function VedicNumerologyApp() {
+  const [name, setName] = useState('');
+  const [dob, setDob] = useState('');
+  const [reportDuration, setReportDuration] = useState(3);
   const [report, setReport] = useState(null);
-  const reportRef = useRef(null);
 
   const generateReport = (e) => {
     e.preventDefault();
-    if (!formData.dob || !formData.name) return;
+    if (!name || !dob) return;
 
-    const [year, month, day] = formData.dob.split('-').map(Number);
-    const psychic = reduceToSingleDigit(day);
-    const destiny = reduceToSingleDigit(String(year) + String(month) + String(day).split('').reduce((a, b) => a + parseInt(b), 0));
-    const nameNumber = calculateNameNumber(formData.name);
-
-    const currentYear = new Date().getFullYear();
-    const years = [currentYear, currentYear + 1, currentYear + 2].map(y => {
-      const py = calculatePersonalYear(formData.dob, y);
-      return {
-        year: y,
-        number: py,
-        monthly: getMonthlyBreakdown(py)
-      };
-    });
-
-    const gridCounts = {};
-    formData.dob.replace(/-/g, '').split('').forEach(char => {
-      if (char !== '0') gridCounts[char] = (gridCounts[char] || 0) + 1;
-    });
-
-    setReport({ psychic, destiny, nameNumber, years, grid: gridCounts, dob: formData.dob, userName: formData.name });
+    const vedic = calculateVedicDetails(dob);
+    const currentYearNum = new Date().getFullYear();
     
-    // Scroll to report after a short delay
-    setTimeout(() => {
-        reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 100);
+    // Generate N Years of Data based on user selection
+    const years = [];
+    for (let i = 0; i < reportDuration; i++) {
+      const yearNum = currentYearNum + i;
+      const py = getPersonalYear(vedic.day, vedic.month, yearNum);
+      const monthlyData = getMonthlyForecast(py);
+      years.push({
+        year: yearNum,
+        py: py,
+        prediction: yearlyPredictions[py],
+        months: monthlyData
+      });
+    }
+
+    setReport({
+      name,
+      dob,
+      vedic,
+      years,
+      duration: reportDuration,
+      timestamp: new Date().toLocaleDateString()
+    });
   };
 
-  const handlePrint = () => window.print();
+  const handlePrint = () => {
+    window.print();
+  };
 
-  const resetForm = () => {
-    setFormData({ name: '', dob: '' });
+  const reset = () => {
     setReport(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setName('');
+    setDob('');
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F7FF] text-slate-900 font-sans p-4 md:p-8 print:p-0 transition-colors duration-500">
-      <style>{`
-        @media print {
-          .no-print { display: none !important; }
-          .print-break { page-break-before: always; }
-          body { background: white; }
-          .report-card { border: 1px solid #ddd !important; box-shadow: none !important; }
-        }
-      `}</style>
-
-      <div className="max-w-5xl mx-auto">
-        
-        {/* Header (Always Visible) */}
-        <header className="text-center mb-10 no-print">
-          <div className="inline-flex p-4 bg-gradient-to-tr from-purple-700 to-indigo-800 rounded-full mb-4 shadow-xl">
-            <Sparkles className="w-8 h-8 text-amber-300" />
+    <div className="min-h-screen bg-white text-slate-900 font-sans">
+      
+      {/* HEADER */}
+      <header className="bg-purple-900 text-white p-4 shadow-lg print:hidden">
+        <div className="max-w-5xl mx-auto flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <img 
+              src="https://ik.imagekit.io/alj2mkmic/WhatsApp%20Image%202025-12-11%20at%2010.45.10%20PM.jpeg?updatedAt=1765473418361" 
+              alt="Divine Aura Logo" 
+              className="h-14 w-14 rounded-full border-2 border-yellow-400 object-cover"
+            />
+            <div>
+              <h1 className="text-2xl font-bold tracking-wider">Divine<span className="text-yellow-400">Aura</span></h1>
+              <p className="text-purple-200 text-xs uppercase tracking-widest">Vedic Astrology & Numerology</p>
+            </div>
           </div>
-          <h1 className="text-4xl font-black text-slate-900">
-            Vedic <span className="text-purple-700">Mahakal</span> Numerology
-          </h1>
-          <p className="text-slate-500 font-bold uppercase tracking-widest text-xs mt-2">Sacred 3-Year Divine Roadmap</p>
-        </header>
+        </div>
+      </header>
 
-        {/* Input Section (Always Visible) */}
-        <section className="bg-white rounded-[2.5rem] shadow-2xl p-8 mb-12 border border-purple-50 no-print">
-          <form onSubmit={generateReport} className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
-            <div className="space-y-2">
-              <label className="text-xs font-black text-slate-500 uppercase ml-2 tracking-widest">Seeker's Name</label>
-              <div className="relative group">
-                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-purple-400 group-focus-within:text-purple-600 transition-colors" />
-                <input 
-                  type="text" required placeholder="Enter Full Name"
-                  className="w-full pl-12 pr-6 py-4 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:border-purple-500 outline-none transition-all font-bold"
-                  value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})}
+      <main className="max-w-5xl mx-auto p-6">
+        
+        {/* INPUT FORM */}
+        {!report && (
+          <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-lg mx-auto mt-10 border border-purple-100">
+            <div className="text-center mb-8">
+              <Moon className="h-12 w-12 text-purple-700 mx-auto mb-4" />
+              <h2 className="text-3xl font-bold text-slate-800">Vedic Numerology Report</h2>
+              <p className="text-slate-500 mt-2">Unlock your future with the ancient wisdom of Vedic Grids.</p>
+            </div>
+
+            <form onSubmit={generateReport} className="space-y-6">
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wide">Full Name</label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Ayesha Sharma"
+                  className="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-purple-600 focus:border-purple-600 outline-none transition-all"
                 />
               </div>
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs font-black text-slate-500 uppercase ml-2 tracking-widest">Date of Birth</label>
-              <div className="relative group">
-                <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-purple-400 group-focus-within:text-purple-600 transition-colors" />
-                <input 
-                  type="date" required
-                  className="w-full pl-12 pr-6 py-4 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:border-purple-500 outline-none transition-all font-bold"
-                  value={formData.dob} onChange={(e) => setFormData({...formData, dob: e.target.value})}
+
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wide">Date of Birth</label>
+                <input
+                  type="date"
+                  required
+                  value={dob}
+                  onChange={(e) => setDob(e.target.value)}
+                  className="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-purple-600 focus:border-purple-600 outline-none transition-all"
                 />
               </div>
-            </div>
-            <div className="md:col-span-2 flex gap-4">
-              <button type="submit" className="flex-1 py-5 bg-purple-700 text-white font-black rounded-2xl shadow-xl hover:bg-purple-800 transition-all uppercase tracking-widest flex items-center justify-center gap-3">
-                <Zap className="w-6 h-6 text-amber-400 fill-current" />
-                Analyze Now
-              </button>
-              {report && (
-                <button type="button" onClick={resetForm} className="px-6 py-5 bg-slate-100 text-slate-500 font-bold rounded-2xl hover:bg-slate-200 transition-all uppercase tracking-widest text-xs">
-                  <RefreshCw className="w-5 h-5" />
-                </button>
-              )}
-            </div>
-          </form>
-        </section>
 
-        {/* Report Content */}
-        {report && (
-          <div ref={reportRef} className="space-y-10 animate-in fade-in slide-in-from-bottom-5 duration-700">
-            
-            <div className="flex justify-between items-center no-print border-b border-purple-100 pb-4">
-               <h2 className="text-2xl font-black text-slate-800">Your Divine Roadmap</h2>
-               <button onClick={handlePrint} className="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 rounded-xl font-bold text-slate-600 hover:bg-slate-50 shadow-sm transition-all">
-                 <Printer className="w-4 h-4" /> Print PDF
-               </button>
-            </div>
-
-            {/* Top Analysis Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              {[
-                { l: "Mulank", v: report.psychic, i: Sun, c: "amber", d: "Soul & Mind" },
-                { l: "Bhagyank", v: report.destiny, i: Star, c: "purple", d: "Life Path" },
-                { l: "Namank", v: report.nameNumber, i: User, c: "indigo", d: "Vibration" }
-              ].map((x, i) => (
-                <div key={i} className="bg-white p-8 rounded-[2.5rem] border border-purple-50 shadow-lg text-center group transition-all hover:border-purple-200">
-                  <div className={`w-12 h-12 bg-${x.c}-50 rounded-2xl flex items-center justify-center mx-auto mb-4`}>
-                    <x.i className={`w-6 h-6 text-${x.c}-500`} />
-                  </div>
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{x.l}</span>
-                  <div className="text-5xl font-black text-slate-800 mt-1">{x.v}</div>
-                  <p className="text-[10px] text-slate-400 font-bold mt-3 uppercase">{x.d}</p>
-                </div>
-              ))}
-              
-              <div className="bg-white p-6 rounded-[2.5rem] border border-purple-50 shadow-lg flex flex-col justify-center">
-                <div className="grid grid-cols-3 gap-1.5 aspect-square max-w-[120px] mx-auto">
-                  {[3,1,9,6,7,5,2,8,4].map(n => (
-                    <div key={n} className={`flex items-center justify-center rounded-lg text-sm font-black transition-all ${report.grid[n] ? 'bg-purple-700 text-white' : 'bg-slate-50 text-slate-200'}`}>
-                      {n}
-                    </div>
-                  ))}
-                </div>
-                <p className="text-[9px] text-center font-bold text-slate-400 mt-3 uppercase tracking-widest">Vedic Grid (3-1-9)</p>
-              </div>
-            </div>
-
-            {/* Cosmic Influences */}
-            <div className="bg-slate-900 p-10 md:p-14 rounded-[3.5rem] text-white shadow-2xl relative overflow-hidden">
-               <div className="absolute top-0 right-0 w-80 h-80 bg-purple-600/10 blur-[100px] -mr-32 -mt-32"></div>
-               <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-12">
-                 <div>
-                    <h3 className="text-amber-400 font-black uppercase tracking-widest text-xs mb-6 flex items-center gap-2">
-                       <Compass className="w-4 h-4" /> Planetary Rulers
-                    </h3>
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-5 p-5 bg-white/5 rounded-3xl border border-white/10">
-                        <div className="w-14 h-14 bg-amber-500/20 rounded-2xl flex items-center justify-center font-black text-2xl text-amber-400">{report.psychic}</div>
-                        <div>
-                          <p className="font-black text-lg">{PLANETS[report.psychic].name}</p>
-                          <p className="text-xs text-slate-400 leading-relaxed">{PLANETS[report.psychic].attribute}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-5 p-5 bg-white/5 rounded-3xl border border-white/10">
-                        <div className="w-14 h-14 bg-purple-500/20 rounded-2xl flex items-center justify-center font-black text-2xl text-purple-400">{report.destiny}</div>
-                        <div>
-                          <p className="font-black text-lg">{PLANETS[report.destiny].name}</p>
-                          <p className="text-xs text-slate-400 leading-relaxed">{PLANETS[report.destiny].attribute}</p>
-                        </div>
-                      </div>
-                    </div>
-                 </div>
-                 <div className="grid grid-cols-2 gap-5">
-                    {[
-                        { l: "Lucky Stone", v: PLANETS[report.psychic].stone, i: Gem, c: "amber" },
-                        { l: "Divine Deity", v: PLANETS[report.psychic].deity, i: Compass, c: "purple" },
-                        { l: "Power Color", v: PLANETS[report.psychic].color, i: Sparkles, c: "indigo" },
-                        { l: "Vibration", v: "High", i: Zap, c: "amber" }
-                    ].map((item, i) => (
-                        <div key={i} className="p-5 bg-white/5 rounded-3xl border border-white/10 text-center flex flex-col items-center justify-center">
-                            <item.i className={`w-5 h-5 text-${item.c}-400 mb-3`} />
-                            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">{item.l}</p>
-                            <p className="text-sm font-black">{item.v}</p>
-                        </div>
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wide">Report Duration (Years)</label>
+                <div className="relative">
+                  <select 
+                    value={reportDuration}
+                    onChange={(e) => setReportDuration(parseInt(e.target.value))}
+                    className="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-purple-600 focus:border-purple-600 outline-none transition-all appearance-none"
+                  >
+                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(y => (
+                      <option key={y} value={y}>{y} Year{y > 1 ? 's' : ''}</option>
                     ))}
-                 </div>
-               </div>
+                  </select>
+                  <div className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none text-slate-500">
+                    <Clock className="h-4 w-4" />
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full bg-purple-800 hover:bg-purple-900 text-white font-bold py-4 px-6 rounded-lg transition-colors shadow-lg flex items-center justify-center space-x-2 text-lg"
+              >
+                <Sparkles className="h-5 w-5 text-yellow-400" />
+                <span>Reveal Future</span>
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* REPORT DISPLAY */}
+        {report && (
+          <div className="animate-fade-in">
+            
+            {/* CONTROLS */}
+            <div className="flex justify-between items-center mb-8 print:hidden bg-purple-50 p-4 rounded-xl border border-purple-100">
+              <button onClick={reset} className="flex items-center text-purple-700 hover:text-purple-900 font-bold">
+                <RefreshCw className="h-4 w-4 mr-2" />
+                New Prediction
+              </button>
+              <button 
+                onClick={handlePrint}
+                className="bg-purple-800 hover:bg-purple-900 text-white px-6 py-2 rounded-lg flex items-center shadow-md font-bold transition-all"
+              >
+                <Printer className="h-4 w-4 mr-2" />
+                Print Full Report
+              </button>
             </div>
 
-            {/* Detailed Roadmap for 3 Years */}
-            {report.years.map((y, idx) => {
-              const data = DETAILED_YEAR_DATA[y.number];
-              return (
-                <div key={y.year} className="bg-white rounded-[3.5rem] border border-slate-100 shadow-xl overflow-hidden print-break report-card">
-                  {/* Year Header */}
-                  <div className="bg-gradient-to-r from-purple-800 to-indigo-900 p-10 text-white flex justify-between items-center relative">
-                    <div className="absolute top-0 right-0 p-8 opacity-5">
-                        <Star className="w-40 h-40" />
-                    </div>
-                    <div>
-                      <h4 className="text-6xl font-black">{y.year}</h4>
-                      <p className="text-purple-200 font-bold uppercase tracking-widest text-sm mt-2">{data.theme}</p>
-                    </div>
-                    <div className="w-24 h-24 bg-white/10 rounded-[2.5rem] flex flex-col items-center justify-center border-2 border-white/20 shadow-2xl">
-                      <span className="text-[10px] font-black uppercase opacity-60">Cycle</span>
-                      <span className="text-5xl font-black text-amber-300">{y.number}</span>
-                    </div>
+            {/* PRINT AREA */}
+            <div id="print-area" className="bg-white w-full">
+              
+              {/* REPORT HEADER */}
+              <div className="text-center border-b-4 border-purple-900 pb-8 mb-8">
+                 <img 
+                    src="https://ik.imagekit.io/alj2mkmic/WhatsApp%20Image%202025-12-11%20at%2010.45.10%20PM.jpeg?updatedAt=1765473418361" 
+                    alt="Logo" 
+                    className="h-20 w-20 rounded-full border-2 border-yellow-400 object-cover mx-auto mb-4"
+                  />
+                <h1 className="text-4xl font-serif font-bold text-purple-900 mb-2">{report.name}</h1>
+                <p className="text-slate-500 font-medium">DOB: {new Date(report.dob).toLocaleDateString(undefined, { dateStyle: 'long' })}</p>
+                <p className="text-slate-400 text-sm mt-1">{report.duration}-Year Vedic Forecast</p>
+                <div className="flex justify-center gap-4 mt-4 text-sm font-bold text-slate-700">
+                  <span className="bg-purple-100 px-3 py-1 rounded">Driver (Mulank): {report.vedic.driver}</span>
+                  <span className="bg-purple-100 px-3 py-1 rounded">Conductor (Bhagyank): {report.vedic.conductor}</span>
+                </div>
+              </div>
+
+              {/* VEDIC GRID SECTION */}
+              <div className="mb-12 break-inside-avoid">
+                <h2 className="text-2xl font-bold text-purple-900 mb-6 flex items-center">
+                  <Activity className="h-6 w-6 mr-2" />
+                  Your Vedic Birth Chart (Surya Yantra Grid)
+                </h2>
+                
+                <div className="flex flex-col md:flex-row gap-8 items-start">
+                  
+                  {/* The Grid Visual */}
+                  <div className="grid grid-cols-3 gap-2 bg-purple-900 p-2 rounded-lg w-full md:w-auto shadow-xl mx-auto md:mx-0">
+                    {vedicGridMap.map((cell) => {
+                      const count = report.vedic.counts[cell.num] || 0;
+                      const isPresent = count > 0;
+                      // REPEAT THE NUMBER BASED ON COUNT
+                      const displayNum = isPresent ? cell.num.toString().repeat(count) : cell.num;
+
+                      return (
+                        <div key={cell.num} className={`w-20 h-20 md:w-24 md:h-24 flex flex-col items-center justify-center rounded ${isPresent ? 'bg-yellow-400' : 'bg-purple-800 opacity-50'}`}>
+                          <span className={`text-2xl md:text-3xl font-bold break-all px-1 text-center ${isPresent ? 'text-purple-900' : 'text-purple-300'}`}>
+                            {displayNum}
+                          </span>
+                          <span className="text-[10px] uppercase font-bold text-center mt-1 px-1 leading-tight">
+                            {isPresent ? cell.planet : ''}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
 
-                  <div className="p-10 md:p-14">
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-14">
-                      {/* Life Spheres */}
-                      <div className="space-y-10">
-                        <h5 className="text-[10px] font-black text-purple-700 uppercase tracking-[0.4em] mb-4">Cosmic Alignment Forecast</h5>
-                        
-                        {[
-                          { l: "Career & Growth", v: data.career, i: Briefcase, c: "indigo" },
-                          { l: "Finance & Wealth", v: data.money, i: Coins, c: "amber" },
-                          { l: "Love & Harmony", v: data.relationship, i: Heart, c: "rose" },
-                          { l: "Vitality & Health", v: data.health, i: Activity, c: "emerald" },
-                          { l: "Spiritual Path", v: data.spiritual, i: Info, c: "purple" }
-                        ].map((cat, ci) => (
-                          <div key={ci} className="flex gap-6 group">
-                            <div className={`w-14 h-14 bg-${cat.c}-50 rounded-2xl flex items-center justify-center shrink-0 shadow-sm transition-all group-hover:bg-${cat.c}-100`}>
-                              <cat.i className={`w-7 h-7 text-${cat.c}-600`} />
+                  {/* Grid Logic Explanation */}
+                  <div className="flex-1 bg-purple-50 p-6 rounded-xl border border-purple-100">
+                    <h3 className="font-bold text-lg text-purple-800 mb-2">How to Read Your Grid</h3>
+                    <p className="text-sm text-slate-700 mb-4">
+                      This grid represents the planetary energy distribution in your life. 
+                      <strong className="text-purple-700"> Repeated Numbers (e.g., 11 or 999)</strong> indicate a higher intensity or frequency of that planet's energy.
+                    </p>
+                    <ul className="space-y-2 text-sm">
+                      <li className="flex items-center"><div className="w-3 h-3 bg-yellow-400 rounded-full mr-2"></div><strong>Highlighted:</strong> Active Planets (Based on DOB + Mulank + Bhagyank).</li>
+                      <li className="flex items-center"><div className="w-3 h-3 bg-purple-800 opacity-50 rounded-full mr-2"></div><strong>Faded:</strong> Missing Planets (Areas requiring remedy).</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              {/* FORECAST LOOPS */}
+              <div className="space-y-12">
+                {report.years.map((yearData, index) => (
+                  <div key={yearData.year} className="break-inside-avoid border-t-2 border-slate-100 pt-8">
+                    
+                    {/* Year Header */}
+                    <div className="flex items-center mb-6">
+                      <div className="bg-purple-900 text-white font-bold text-xl px-4 py-2 rounded-lg mr-4">
+                        {yearData.year}
+                      </div>
+                      <div>
+                        <span className="text-sm text-slate-500 uppercase tracking-wider font-bold block">Personal Year {yearData.py}</span>
+                        <h2 className="text-2xl font-bold text-purple-800">{yearData.prediction.theme}</h2>
+                      </div>
+                    </div>
+
+                    {/* Vedic Prediction Cards */}
+                    <div className="grid grid-cols-1 gap-6 mb-8">
+                      {/* Career */}
+                      <div className="bg-white border-l-4 border-blue-500 p-6 shadow-sm rounded-r-lg">
+                        <div className="flex items-center mb-2 text-blue-700 font-bold">
+                          <Briefcase className="h-5 w-5 mr-2" /> Career & Business
+                        </div>
+                        <p className="text-slate-700 text-sm leading-relaxed">{yearData.prediction.career}</p>
+                      </div>
+
+                      {/* Money & Finance */}
+                      <div className="bg-white border-l-4 border-green-500 p-6 shadow-sm rounded-r-lg">
+                        <div className="flex items-center mb-2 text-green-700 font-bold">
+                          <Coins className="h-5 w-5 mr-2" /> Wealth & Finance
+                        </div>
+                        <p className="text-slate-700 text-sm leading-relaxed">{yearData.prediction.money}</p>
+                      </div>
+
+                      {/* Relationship & Health Split */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="bg-white border-l-4 border-pink-500 p-6 shadow-sm rounded-r-lg">
+                          <div className="flex items-center mb-2 text-pink-700 font-bold">
+                            <Heart className="h-5 w-5 mr-2" /> Relationships
+                          </div>
+                          <p className="text-slate-700 text-sm leading-relaxed">{yearData.prediction.relationship}</p>
+                        </div>
+
+                        <div className="bg-white border-l-4 border-red-500 p-6 shadow-sm rounded-r-lg">
+                          <div className="flex items-center mb-2 text-red-700 font-bold">
+                            <Activity className="h-5 w-5 mr-2" /> Health & Vitality
+                          </div>
+                          <p className="text-slate-700 text-sm leading-relaxed">{yearData.prediction.health}</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Spiritual & Remedy */}
+                    <div className="bg-purple-50 p-6 rounded-xl border border-purple-200 mb-8">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                          <h4 className="font-bold text-purple-900 mb-2 flex items-center">
+                            <Moon className="h-4 w-4 mr-2" /> Spiritual Activity
+                          </h4>
+                          <p className="text-sm text-purple-800">{yearData.prediction.spiritual}</p>
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-purple-900 mb-2 flex items-center">
+                            <Sparkles className="h-4 w-4 mr-2" /> Vedic Remedy for {yearData.year}
+                          </h4>
+                          <p className="text-sm text-purple-800 italic bg-white p-4 rounded border border-purple-100">
+                            "{yearData.prediction.remedy}"
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Monthly Planner Table */}
+                    <div className="mb-4">
+                      <h4 className="font-bold text-slate-700 mb-4 flex items-center text-sm uppercase tracking-widest">
+                        <Calendar className="h-4 w-4 mr-2" /> Monthly Forecast ({yearData.year})
+                      </h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                        {yearData.months.map((m, i) => (
+                          <div key={i} className={`p-3 rounded border text-left ${
+                            m.type.includes('Great') ? 'bg-green-50 border-green-200' : 
+                            m.type.includes('Caution') ? 'bg-red-50 border-red-200' : 
+                            'bg-slate-50 border-slate-200'
+                          }`}>
+                            <div className="flex justify-between items-center mb-1">
+                              <span className="text-xs font-bold uppercase text-slate-500">{m.name}</span>
+                              <span className="text-xs font-bold bg-white px-1 rounded border">{m.num}</span>
                             </div>
-                            <div>
-                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{cat.l}</p>
-                              <p className="text-slate-700 font-bold leading-relaxed">{cat.v}</p>
+                            <div className="text-xs text-slate-600 mb-1 leading-tight">{m.desc}</div>
+                            <div className={`text-[10px] font-bold uppercase ${
+                              m.type.includes('Great') ? 'text-green-700' : 
+                              m.type.includes('Caution') ? 'text-red-700' : 
+                              'text-slate-500'
+                            }`}>
+                              {m.type}
                             </div>
                           </div>
                         ))}
                       </div>
-
-                      {/* Monthly Analysis Grid */}
-                      <div className="space-y-8">
-                        <div className="bg-slate-50 p-10 rounded-[3rem] border border-slate-100 shadow-inner">
-                          <h5 className="text-[10px] font-black text-slate-500 uppercase tracking-[0.4em] mb-8 text-center">Monthly Vibration Matrix</h5>
-                          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                            {y.monthly.map((m, mi) => (
-                              <div key={mi} className={`p-4 rounded-2xl border-2 flex flex-col items-center transition-all ${
-                                m.status === 'Great' ? 'bg-emerald-50 border-emerald-100' : 
-                                m.status === 'Caution' ? 'bg-rose-50 border-rose-100' : 'bg-white border-slate-100'
-                              }`}>
-                                <p className="text-[9px] font-black text-slate-400 uppercase truncate w-full text-center">{m.name}</p>
-                                <p className="text-2xl font-black text-slate-800">{m.number}</p>
-                                <div className="mt-2">
-                                  {m.status === 'Great' ? <TrendingUp className="w-4 h-4 text-emerald-600" /> : 
-                                   m.status === 'Caution' ? <TrendingDown className="w-4 h-4 text-rose-600" /> : <div className="h-4"></div>}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* Year Specific Remedies */}
-                        <div className="p-10 bg-purple-50 rounded-[3rem] border border-purple-100 relative overflow-hidden">
-                          <Sparkles className="absolute top-4 right-4 text-purple-200/50 w-16 h-16" />
-                          <h5 className="text-[10px] font-black text-purple-800 uppercase tracking-[0.4em] mb-6">Divine Remedies (Upayas)</h5>
-                          <div className="grid grid-cols-1 gap-5">
-                            {data.remedies.map((rem, ri) => (
-                              <div key={ri} className="flex gap-4 items-start">
-                                <div className="mt-1">
-                                    <CheckCircle2 className="w-5 h-5 text-purple-600" />
-                                </div>
-                                <p className="text-sm font-bold text-purple-900/80 leading-relaxed">{rem}</p>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
                     </div>
-                  </div>
-                </div>
-              );
-            })}
 
-            {/* Footer */}
-            <footer className="text-center p-12 bg-white rounded-[4rem] border border-slate-100 shadow-xl space-y-4">
-               <div className="w-20 h-1.5 bg-purple-200 mx-auto rounded-full"></div>
-               <p className="text-slate-400 text-[10px] font-black uppercase tracking-[0.5em]">Loka Samasta Sukhino Bhavantu</p>
-               <p className="text-slate-500 text-sm max-w-2xl mx-auto italic leading-relaxed font-medium">
-                 This report provides a roadmap based on mathematical vibrations. Your Karma (actions) and Purushartha (effort) are the ultimate keys to unlocking your destiny.
-               </p>
-            </footer>
+                  </div>
+                ))}
+              </div>
+
+              {/* FOOTER */}
+              <div className="text-center mt-12 pt-8 border-t border-slate-200 text-slate-500 text-sm">
+                <p className="font-bold">Generated by Divine Aura Software</p>
+                <p className="text-xs mt-1">Vedic Numerology Report • {new Date().getFullYear()}</p>
+              </div>
+
+            </div>
           </div>
         )}
-      </div>
-      <div className="h-24 no-print"></div>
+      </main>
+
+      {/* PRINT STYLES */}
+      <style>{`
+        @media print {
+          @page { margin: 0.5cm; size: auto; }
+          body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; background: white; }
+          header, form, button, nav { display: none !important; }
+          main { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+          #print-area { display: block !important; width: 100% !important; }
+          .break-inside-avoid { break-inside: avoid; }
+        }
+      `}</style>
     </div>
   );
 }
